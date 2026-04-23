@@ -1,8 +1,8 @@
 # agent-py
 
-A small **Python CLI** for a coding-agent style workflow. The long-term plan is a streaming `prompt` command, a tool loop, and session persistence.
+A small **Python CLI** for a coding-agent style workflow.
 
-**Status:** **Phase 0** (packaging, config) and **Phase 1** (provider **routing**, `doctor` with **HTTP probes** for OpenAI-compatible, Anthropic, and **Gemini** bases, **Rich** output) are implemented.
+**Status:** **Phase 0–1** (config, `doctor`, probes) plus an interactive **`agent chat`** with **streaming** (OpenAI-compatible API, including **Gemini**), a **local file tool loop** (read / write / list under the project root), and **optional JSONL** history under **`.agent/sessions/`**.
 
 ## Requirements
 
@@ -46,6 +46,7 @@ Output uses **Rich** (panels, tables, color). Disable color: `NO_COLOR=1 agent d
 |--------|--------|
 | `agent` / `pyagent` | Help and subcommands. |
 | `agent doctor` | Version, path, **redacted** config, **routing**, **probes** (unless `--no-probe`). |
+| `agent chat` | Interactive **streaming** chat; history in **`.agent/sessions/*.jsonl`** (optional `--no-save`). |
 | `agent version` | Version string. |
 
 ```bash
@@ -68,9 +69,28 @@ Nested keys in **`.agent.json`**: `openai`, `anthropic`, `google`, `gemini` (eac
 
 **Routing:** e.g. `gpt-*` → `openai-compat`, `claude*`, `openai/…`, `anthropic/…`, `gemini*`, `models/gemini*`, `google/gemini…` → `gemini`.
 
-## What is not in this version
+### Chat (terminal)
 
-No `prompt` / chat yet, no tool loop, no session storage.
+With a **Gemini** or **OpenAI** key in `.env`:
+
+```bash
+agent chat
+# or explicit model:  agent chat --model gemini-3.1-flash-lite-preview
+# named session:      agent chat --session work
+# no disk:            agent chat --no-save
+# one-line system:    agent chat --system "You are a helpful assistant."
+# disable file tools: agent chat --no-tools
+```
+
+- **Default model** if you omit `--model`: `AGENT_MODEL` env, or a heuristic (e.g. `gemini-3.1-flash-lite-preview` when only a Google/Gemini key is set, else `gpt-4o-mini`).
+- **Tool loop (local, OpenAI format):** the model can call **`read_file`**, **`write_file`**, and **`list_directory`** for paths under `--project-root` (default: cwd). The CLI streams each assistant turn, runs tools, and sends tool results back until the model answers without new tool calls. After **`write_file`**, a diff block is shown (like a typical “edit file” view): **Edit file** and path, **dotted** rules, two **line** columns, a **+ / −** gutter, then **Monokai**-highlighted code. **Add** lines use a full-row **green** (dark) background, **remove** lines **red**; unchanged context is dim, without that fill. Use **`--no-tools`** for plain text-only chat. **Gemini 3** (OpenAI compatibility) can return a **`thought_signature`** on tool calls; the client preserves **`extra_content`** from the stream, and for Gemini’s API base URL it fills in Google’s documented placeholder when a signature was not present (so the next request does not 400). Pass **`--no-tools`** if you use a model that does not support tool calling.
+- **Persistence:** messages append to **`.agent/sessions/{session}.jsonl`** (default session name `default`, or `AGENT_SESSION` env). User, assistant, tool, and `tool_calls` are stored. Ignored by git (see `.gitignore`).
+
+**Anthropic** in chat is not implemented yet; use a Gemini or OpenAI-compatible model.
+
+## What is not in this version yet
+
+Full Anthropic Messages client, and broader session features beyond JSONL.
 
 ## Project layout
 

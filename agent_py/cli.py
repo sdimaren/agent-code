@@ -9,6 +9,7 @@ from typing import Annotated
 import typer
 
 from agent_py import __version__
+from agent_py.chat_repl import run_chat
 from agent_py.config import load_config
 from agent_py.providers import probe_anthropic, probe_gemini, probe_openai_compat
 from agent_py.routing import resolve_provider_kind
@@ -63,6 +64,47 @@ def doctor(
         model=model,
         no_probe=no_probe,
         probes=probes,
+    )
+
+
+@app.command()
+def chat(
+    project_root: Annotated[
+        Path | None, typer.Option(help="Project root (for .env / .agent.json / session files).")
+    ] = None,
+    model: Annotated[
+        str | None,
+        typer.Option(help="Model id (default: from AGENT_MODEL or provider heuristic)."),
+    ] = None,
+    session: Annotated[
+        str | None,
+        typer.Option(help="Session name; history in .agent/sessions/{name}.jsonl."),
+    ] = None,
+    no_save: Annotated[
+        bool,
+        typer.Option("--no-save", help="Do not read or write session files on disk."),
+    ] = False,
+    system: Annotated[
+        str | None,
+        typer.Option(help="System prompt (only when starting with an empty history)."),
+    ] = None,
+    no_tools: Annotated[
+        bool,
+        typer.Option(
+            "--no-tools",
+            help="Disable local file tools (read_file, write_file, list_directory).",
+        ),
+    ] = False,
+) -> None:
+    """Interactive streaming chat (Gemini and OpenAI-compatible APIs). Ctrl+D to exit."""
+    root = (project_root or Path.cwd()).resolve()
+    run_chat(
+        project_root=root,
+        model=model,
+        session=session,
+        no_save=no_save,
+        system=system,
+        no_tools=no_tools,
     )
 
 

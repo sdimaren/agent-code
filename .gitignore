@@ -1,6 +1,9 @@
 # Local secrets (use .env.example as a template)
 .env
 
+# Local chat sessions (JSONL)
+.agent/sessions/
+
 .venv/
 __pycache__/
 *.py[cod]

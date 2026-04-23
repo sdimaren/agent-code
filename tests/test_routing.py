@@ -77,7 +77,7 @@ def test_default_no_model_prefers_gemini_when_only_google_key() -> None:
 
 def test_gemini_model_name() -> None:
     c = _cfg()
-    assert resolve_provider_kind("gemini-2.0-flash", c) == ProviderKind.GEMINI
+    assert resolve_provider_kind("gemini-3.1-flash-lite-preview", c) == ProviderKind.GEMINI
     assert resolve_provider_kind("models/gemini-1.5-pro", c) == ProviderKind.GEMINI
 
 
