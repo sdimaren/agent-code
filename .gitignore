@@ -1,3 +1,6 @@
+# Local secrets (use .env.example as a template)
+.env
+
 .venv/
 __pycache__/
 *.py[cod]

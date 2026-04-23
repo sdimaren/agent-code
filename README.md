@@ -1,55 +1,83 @@
 # agent-py
 
-A small **Python CLI** for a coding-agent style workflow. The long-term plan is to add provider backends, a streaming `prompt` command, a tool loop, and session persistence. **Right now the repo is a Phase 0 scaffold:** you get installable `agent` / `pyagent` entrypoints, configuration loading, a `doctor` command for local diagnostics, and automated checks in CI.
+A small **Python CLI** for a coding-agent style workflow. The long-term plan is a streaming `prompt` command, a tool loop, and session persistence.
+
+**Status:** **Phase 0** (packaging, config) and **Phase 1** (provider **routing**, `doctor` with **HTTP probes** for OpenAI-compatible, Anthropic, and **Gemini** bases, **Rich** output) are implemented.
 
 ## Requirements
 
-- Python **3.11+**
+- Python **3.11+** (for `python3` on your `PATH`)
+- macOS or Linux, **bash** (optional repo launcher; see below)
 
-## Install (editable, for development)
+## Run without manual venv setup
+
+From the **repository root**:
 
 ```bash
-cd agent-code   # repository root
+chmod +x agent    # first time if needed
+./agent --help
+./agent doctor --no-probe
+```
+
+The `agent` script creates `.venv`, runs `pip install -e ".[dev]"` when needed, then runs the real CLI.
+
+## Manual install
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
+## API keys (`.env`)
+
+```bash
+cp .env.example .env
+# edit .env; never commit secrets
+```
+
+## CLI look and feel
+
+Output uses **Rich** (panels, tables, color). Disable color: `NO_COLOR=1 agent doctor --no-probe`.
+
 ## Commands
 
 | Command | Purpose |
 |--------|--------|
-| `agent` | Show help and list subcommands. |
-| `agent doctor` | Print the package version, resolved project root, and effective config (API keys **redacted**). Does **not** call the network. |
-| `agent version` | Print the package version. |
-
-`pyagent` is an alias of `agent`.
-
-Override the project root (where `.agent.json` and `.env` are read from):
+| `agent` / `pyagent` | Help and subcommands. |
+| `agent doctor` | Version, path, **redacted** config, **routing**, **probes** (unless `--no-probe`). |
+| `agent version` | Version string. |
 
 ```bash
+agent doctor --model gpt-4o-mini
+agent doctor --no-probe
 agent doctor --project-root /path/to/project
 ```
 
 ## Configuration
 
-Settings are merged in this order, with **later sources overriding** when the same value is set in multiple places:
+Merge order: **`.agent.json`** → **`.env`** (dotenv) → **process environment** (wins for a given var).
 
-1. Optional **`.agent.json`** at the project root (nested `openai` and `anthropic` objects, with `api_key` and `base_url` fields).
-2. **`.env`** in the project root, loaded with `python-dotenv` (does not override variables already set in the process).
-3. **Process environment** (e.g. `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`).
+| Variable | Role |
+|----------|------|
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` | OpenAI-compatible APIs. |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_BASE_URL` | Anthropic. |
+| `GOOGLE_API_KEY` / `GEMINI_API_KEY` / `GEMINI_BASE_URL` | Gemini (OpenAI-compatible base; default in `.env.example`). |
 
-`agent doctor` shows the merged result: default API base URLs are used when not set, and secret values are only shown in redacted form.
+Nested keys in **`.agent.json`**: `openai`, `anthropic`, `google`, `gemini` (each may have `api_key` / `base_url` as applicable).
 
-## What is not in this version yet
+**Routing:** e.g. `gpt-*` → `openai-compat`, `claude*`, `openai/…`, `anthropic/…`, `gemini*`, `models/gemini*`, `google/gemini…` → `gemini`.
 
-There is no `prompt` command, no HTTP clients to model APIs, and no tool execution or session storage. Those are planned for later phases.
+## What is not in this version
 
-## Project layout (high level)
+No `prompt` / chat yet, no tool loop, no session storage.
 
-- `agent_py/` — package code (`config`, `cli`).
-- `tests/` — pytest tests.
-- `.github/workflows/` — CI (Ruff, pytest) on push and pull request.
+## Project layout
+
+- `agent_py/` — `config`, `cli`, `routing`, `terminal`, `providers/`
+- `tests/`
+- `.github/workflows/` — CI
+- `agent` — optional bash launcher
 
 ## Develop
 

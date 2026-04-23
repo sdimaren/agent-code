@@ -11,6 +11,7 @@ from typing import Any
 from dotenv import load_dotenv
 
 DEFAULT_ANTHROPIC_BASE = "https://api.anthropic.com"
+DEFAULT_GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
 DEFAULT_OPENAI_BASE = "https://api.openai.com/v1"
 
 
@@ -42,6 +43,18 @@ def _flatten_agent_file(data: dict[str, Any]) -> dict[str, str]:
             ("base_url", "ANTHROPIC_BASE_URL"),
         ):
             v = ant.get(file_k)
+            if v is not None and str(v) != "":
+                out[env_k] = str(v)
+    ggl = data.get("google")
+    if isinstance(ggl, dict):
+        for file_k, env_k in (("api_key", "GOOGLE_API_KEY"),):
+            v = ggl.get(file_k)
+            if v is not None and str(v) != "":
+                out[env_k] = str(v)
+    gmi = data.get("gemini")
+    if isinstance(gmi, dict):
+        for file_k, env_k in (("api_key", "GEMINI_API_KEY"), ("base_url", "GEMINI_BASE_URL")):
+            v = gmi.get(file_k)
             if v is not None and str(v) != "":
                 out[env_k] = str(v)
     return out
@@ -82,6 +95,9 @@ def load_merged_env(
         ),
         "ANTHROPIC_AUTH_TOKEN": _pick("ANTHROPIC_AUTH_TOKEN", file_flat=file_flat),
         "ANTHROPIC_BASE_URL": _pick("ANTHROPIC_BASE_URL", file_flat=file_flat),
+        "GOOGLE_API_KEY": _pick("GOOGLE_API_KEY", file_flat=file_flat),
+        "GEMINI_API_KEY": _pick("GEMINI_API_KEY", file_flat=file_flat),
+        "GEMINI_BASE_URL": _pick("GEMINI_BASE_URL", file_flat=file_flat),
     }
 
 
@@ -94,25 +110,32 @@ def _strip_trailing_slash(s: str | None) -> str | None:
 
 @dataclass(frozen=True)
 class AgentConfig:
-    """Resolved settings for display (Phase 0); later used for provider routing."""
+    """Env-style API settings; used for routing and doctor (Phase 1+)."""
 
     openai_api_key: str | None
     openai_base_url: str
     anthropic_api_key: str | None
     anthropic_base_url: str
+    gemini_api_key: str | None
+    gemini_base_url: str
 
     @staticmethod
     def from_merged(merged: dict[str, str | None]) -> AgentConfig:
         akey = merged.get("ANTHROPIC_API_KEY") or merged.get("ANTHROPIC_AUTH_TOKEN")
+        gkey = merged.get("GOOGLE_API_KEY") or merged.get("GEMINI_API_KEY")
         obu = merged.get("OPENAI_BASE_URL") or DEFAULT_OPENAI_BASE
         abu = merged.get("ANTHROPIC_BASE_URL") or DEFAULT_ANTHROPIC_BASE
+        gbu = merged.get("GEMINI_BASE_URL") or DEFAULT_GEMINI_BASE
         o_stripped = _strip_trailing_slash(obu) or DEFAULT_OPENAI_BASE
         a_stripped = _strip_trailing_slash(abu) or DEFAULT_ANTHROPIC_BASE
+        g_stripped = _strip_trailing_slash(gbu) or DEFAULT_GEMINI_BASE
         return AgentConfig(
             openai_api_key=merged.get("OPENAI_API_KEY"),
             openai_base_url=o_stripped,
             anthropic_api_key=akey,
             anthropic_base_url=a_stripped,
+            gemini_api_key=gkey,
+            gemini_base_url=g_stripped,
         )
 
 

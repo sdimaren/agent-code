@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Bootstrap: create .venv and install this package, then run the real `agent` CLI.
+# From the repo root: ./agent [args]   (chmod +x agent once, or: bash agent ...)
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+VENV="$ROOT/.venv"
+MARKER="$VENV/.agent_pip_satisfied"
+PY="python3"
+
+if ! command -v "$PY" &>/dev/null; then
+  echo "error: $PY is required to create the virtualenv" >&2
+  exit 1
+fi
+
+if [ ! -d "$VENV" ]; then
+  "$PY" -m venv "$VENV"
+  rm -f "$MARKER"
+fi
+
+# Reinstall when pyproject.toml changes (e.g. new dependencies).
+if [ ! -f "$MARKER" ] || [ "$ROOT/pyproject.toml" -nt "$MARKER" ]; then
+  "$VENV/bin/pip" install -q -U pip
+  "$VENV/bin/pip" install -q -e ".[dev]"
+  touch "$MARKER"
+fi
+
+exec "$VENV/bin/agent" "$@"
